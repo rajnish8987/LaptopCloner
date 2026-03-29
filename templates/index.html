@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LapSync - Ultimate Laptop Cloner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">🚀 LapSync</div>
+            <p class="subtitle">Seamlessly clone your digital environment to a new machine.</p>
+        </header>
+
+        <main>
+            <div class="tabs" style="display: flex; gap: 1rem; margin-bottom: 1.5rem; justify-content: center;">
+                <button class="btn btn-primary" id="btnExport" onclick="setMode('export')">⬇️ Export (Current PC)</button>
+                <button class="btn" id="btnImport" style="background:var(--border); color:white" onclick="setMode('import')">⬆️ Import (New PC)</button>
+            </div>
+
+            <div class="card setup-card">
+                <h2 id="modeTitle">Export Configuration</h2>
+                
+                <div class="form-group">
+                    <label for="destination" id="targetPathLabel">Backup Destination Path:</label>
+                    <input type="text" id="destination" value="C:\LapSync_Backup" placeholder="e.g., E:\Backup">
+                    <small id="pathHelper">We recommend an external drive (like D: or E:) but you can use C: and move it later.</small>
+                </div>
+
+                <div class="options-grid">
+                    <label class="toggle-option">
+                        <input type="checkbox" id="opt-apps" checked>
+                        <div class="toggle-content">
+                            <span class="icon">📦</span>
+                            <div class="text">
+                                <h3>Applications</h3>
+                                <p id="desc-apps">Lists of installed apps (Winget & Registry)</p>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="toggle-option">
+                        <input type="checkbox" id="opt-appdata" checked>
+                        <div class="toggle-content">
+                            <span class="icon">💾</span>
+                            <div class="text">
+                                <h3>App Data</h3>
+                                <p id="desc-appdata">100% of %AppData% (Local & Roaming)</p>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="toggle-option">
+                        <input type="checkbox" id="opt-settings" checked>
+                        <div class="toggle-content">
+                            <span class="icon">⚙️</span>
+                            <div class="text">
+                                <h3>Settings & Registry</h3>
+                                <p id="desc-settings">HKCU Registry entries and Wi-Fi Profiles</p>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="toggle-option" id="cred-container">
+                        <input type="checkbox" id="opt-credentials" checked>
+                        <div class="toggle-content">
+                            <span class="icon">🔑</span>
+                            <div class="text">
+                                <h3>Credentials</h3>
+                                <p>(See Warning) Browser & Windows Info</p>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="toggle-option" id="dev-container">
+                        <input type="checkbox" id="opt-devtools" checked>
+                        <div class="toggle-content">
+                            <span class="icon">👨‍💻</span>
+                            <div class="text">
+                                <h3>Developer Tools</h3>
+                                <p id="desc-devtools">Pip requirements, WSL VMs, dotfiles</p>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-primary" id="startBtn" onclick="startProcess()">
+                        Start Backup Process
+                    </button>
+                </div>
+            </div>
+
+            <div class="card logs-card">
+                <div class="logs-header">
+                    <h2>Live Progress</h2>
+                    <span id="percentage">0%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="terminal" id="terminal">
+                    <div class="log-line">Waiting to start...</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
