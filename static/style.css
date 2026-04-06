@@ -41,6 +41,7 @@ header {
     font-weight: 700;
     background: linear-gradient(135deg, #3b82f6, #8b5cf6);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     margin-bottom: 0.5rem;
 }
@@ -223,4 +224,43 @@ h2 {
 
 .log-line:last-child {
     border-bottom: none;
+}
+
+.log-error {
+    color: #f87171;
+    font-weight: 600;
+}
+
+.log-warning {
+    color: #fbbf24;
+}
+
+.log-tip {
+    color: #60a5fa;
+    font-style: italic;
+    background: rgba(96, 165, 250, 0.1);
+    padding: 8px;
+    border-radius: 4px;
+    margin: 8px 0;
+}
+
+.log-success {
+    color: #34d399;
+    font-weight: 600;
+}
+
+.log-header {
+    color: #818cf8;
+    font-weight: 700;
+    margin-top: 10px;
+    border-bottom: 2px solid #312e81;
+}
+
+.log-stat {
+    color: #cbd5e1;
+    font-size: 0.95rem;
+    font-weight: 500;
+    padding-left: 10px;
+    border-left: 3px solid var(--primary);
+    margin: 4px 0;
 }

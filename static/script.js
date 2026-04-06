@@ -28,20 +28,24 @@ function setMode(mode) {
         document.getElementById('desc-appdata').innerText = "100% of %AppData% (Local & Roaming)";
         document.getElementById('desc-settings').innerText = "HKCU Registry entries and Wi-Fi Profiles";
         document.getElementById('cred-container').style.display = 'block';
+        document.getElementById('dev-container').style.display = 'block';
+        document.getElementById('compress-container').style.display = 'block';
         document.getElementById('desc-devtools').innerText = "Pip requirements, WSL VMs, dotfiles";
     } else {
         btnImport.style.background = 'var(--accent)';
         modeTitle.innerText = "Import Configuration";
-        targetPathLabel.innerText = "Backup Source Directory:";
-        pathHelper.innerText = "Select the folder where your LapSync backup is located (e.g., E:\\LapSync_Backup).";
+        targetPathLabel.innerText = "Backup Source Directory/File:";
+        pathHelper.innerText = "Select the folder OR the .tar.xz file where your backup is located.";
         startBtn.innerText = "Start Import Process";
         startBtn.style.background = 'var(--accent)';
         
         document.getElementById('desc-apps').innerText = "Reinstall all apps via Winget";
         document.getElementById('desc-appdata').innerText = "Restore AppData to this PC";
         document.getElementById('desc-settings').innerText = "Import Registry & Wi-Fi Profiles";
-        document.getElementById('cred-container').style.display = 'none'; // Import doesn't do credentials magically due to encryption
-        document.getElementById('desc-devtools').innerText = "Install pip reqs, import WSL VMs & env vars";
+        document.getElementById('cred-container').style.display = 'none'; 
+        document.getElementById('dev-container').style.display = 'block';
+        document.getElementById('compress-container').style.display = 'none';
+        document.getElementById('desc-devtools').innerText = "Reinstall pip packages, import WSL VMs, restore dotfiles";
     }
 }
 
@@ -52,7 +56,8 @@ function startProcess() {
         appdata: document.getElementById('opt-appdata').checked,
         settings: document.getElementById('opt-settings').checked,
         credentials: document.getElementById('opt-credentials').checked,
-        devtools: document.getElementById('opt-devtools').checked
+        devtools: document.getElementById('opt-devtools').checked,
+        compress: document.getElementById('opt-compress').checked
     };
 
     if(!destination) {
@@ -62,49 +67,66 @@ function startProcess() {
 
     const endpoint = currentMode === 'export' ? '/api/start' : '/api/import';
     
-    const btn = document.getElementById('startBtn');
-    btn.disabled = true;
-    btn.innerText = currentMode === 'export' ? "Exporting..." : "Importing...";
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('controlBar').style.display = 'flex';
+    document.getElementById('pauseBtn').style.display = 'inline-block';
+    document.getElementById('resumeBtn').style.display = 'none';
 
     fetch(endpoint, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ destination, options })
     })
     .then(response => response.json())
     .then(data => {
         if(data.error) {
             alert(data.error);
-            btn.disabled = false;
-            btn.innerText = currentMode === 'export' ? "Start Backup Process" : "Start Import Process";
+            resetStartButton();
         } else {
-            document.getElementById('terminal').innerHTML = ''; // Clear terminal
+            document.getElementById('terminal').innerHTML = ''; 
             startPolling();
         }
     });
 }
 
+function controlTask(action) {
+    if (action === 'pause') {
+        document.getElementById('pauseBtn').style.display = 'none';
+        document.getElementById('resumeBtn').style.display = 'inline-block';
+    } else if (action === 'resume') {
+        document.getElementById('resumeBtn').style.display = 'none';
+        document.getElementById('pauseBtn').style.display = 'inline-block';
+    } else if (action === 'stop') {
+        document.getElementById('controlBar').style.display = 'none';
+        resetStartButton();
+    }
+
+    fetch('/api/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: action })
+    });
+}
+
+function resetStartButton() {
+    const btn = document.getElementById('startBtn');
+    btn.disabled = false;
+    btn.innerText = currentMode === 'export' ? "Start Backup Process" : "Start Import Process";
+}
+
 function startPolling() {
-    if(pollingInterval) clearInterval(pollingInterval);
-    
-    pollingInterval = setInterval(() => {
+    let pollingInterval = setInterval(() => {
         fetch('/api/status')
             .then(res => res.json())
             .then(data => {
                 updateUI(data);
-                if(!data.is_running && data.progress === 100) {
+                if(!data.is_running) {
                     clearInterval(pollingInterval);
-                    const btn = document.getElementById('startBtn');
-                    btn.disabled = false;
-                    btn.innerText = "Process Complete!";
-                    if(currentMode === 'import') {
-                        setTimeout(() => { alert("Import complete! Please restart your computer."); }, 500);
+                    document.getElementById('controlBar').style.display = 'none';
+                    resetStartButton();
+                    if(data.progress === 100 && currentMode === 'import') {
+                        alert("Import complete! Please restart your computer.");
                     }
-                    setTimeout(() => { 
-                        btn.innerText = currentMode === 'export' ? "Start Backup Process" : "Start Import Process"; 
-                    }, 5000);
                 }
             });
     }, 1000);
@@ -112,12 +134,33 @@ function startPolling() {
 
 function updateUI(data) {
     const term = document.getElementById('terminal');
-    const oldHtml = term.innerHTML;
+    const progressBar = document.getElementById('progressBar');
+    const percentage = document.getElementById('percentage');
     
+    progressBar.style.width = data.progress + '%';
+    percentage.innerText = data.progress + '%';
+    
+    const oldHtml = term.innerHTML;
     let newHtml = '';
     data.logs.forEach(msg => {
-        const cleanMsg = msg.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        newHtml += `<div class="log-line">${cleanMsg}</div>`;
+        let cleanMsg = msg.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        let className = 'log-line';
+        
+        if (cleanMsg.includes('ERROR:') || cleanMsg.includes('Failed')) {
+            className += ' log-error';
+        } else if (cleanMsg.includes('WARNING:')) {
+            className += ' log-warning';
+        } else if (cleanMsg.includes('TIP:')) {
+            className += ' log-tip';
+        } else if (cleanMsg.includes('COMPLETE') || cleanMsg.includes('Finished:')) {
+            className += ' log-success';
+        } else if (cleanMsg.startsWith('===')) {
+            className += ' log-header';
+        } else if (cleanMsg.startsWith('- ')) {
+            className += ' log-stat';
+        }
+        
+        newHtml += `<div class="${className}">${cleanMsg}</div>`;
     });
 
     if(newHtml !== oldHtml) {

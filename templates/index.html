@@ -84,6 +84,17 @@
                             </div>
                         </div>
                     </label>
+
+                    <label class="toggle-option" id="compress-container">
+                        <input type="checkbox" id="opt-compress" checked>
+                        <div class="toggle-content">
+                            <span class="icon">🚀</span>
+                            <div class="text">
+                                <h3>Turbo Compression</h3>
+                                <p id="desc-compress">High-speed ZIP archiving (.zip) - avoids system lags</p>
+                            </div>
+                        </div>
+                    </label>
                 </div>
 
                 <div class="actions">
@@ -101,6 +112,13 @@
                 <div class="progress-bar-container">
                     <div class="progress-bar" id="progressBar"></div>
                 </div>
+
+                <div class="control-actions" id="controlBar" style="display: none; margin-bottom: 20px; gap: 10px; justify-content: center;">
+                    <button class="btn" id="pauseBtn" onclick="controlTask('pause')" style="background: #f1c40f; color: #000;">⏸️ Pause</button>
+                    <button class="btn" id="resumeBtn" onclick="controlTask('resume')" style="background: #2ecc71; color: #fff; display: none;">▶️ Resume</button>
+                    <button class="btn" id="stopBtn" onclick="controlTask('stop')" style="background: #e74c3c; color: #fff;">🛑 Stop</button>
+                </div>
+
                 <div class="terminal" id="terminal">
                     <div class="log-line">Waiting to start...</div>
                 </div>
